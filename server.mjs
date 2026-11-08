@@ -344,6 +344,25 @@ async function buildPortfolio(row, payload) {
   return { log: r.stdout.trim() };
 }
 
+// ---------------- PDFs on the phone ----------------
+const DOC_LABEL = [[/^cv/i, 'CV'], [/^cover-letter/i, 'Motivation letter'], [/^portfolio/i, 'Portfolio']];
+const titleCase = (s) => s.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+function friendlyName(abs) { // output/applications/001-superside/portfolio.pdf -> Superside-portfolio.pdf
+  const parts = path.relative(root, abs).split(path.sep); const base = parts[parts.length - 1]; const i = parts.indexOf('applications');
+  return i >= 0 && parts.length > i + 2 ? `${titleCase(parts[i + 1].replace(/^\d+-/, '')).replace(/ /g, '-')}-${base}` : base;
+}
+function friendlyTitle(abs) {
+  const parts = path.relative(root, abs).split(path.sep); const base = parts[parts.length - 1]; const i = parts.indexOf('applications');
+  const label = (DOC_LABEL.find(([re]) => re.test(base)) || [null, base.replace(/\.pdf$/i, '')])[1];
+  if (parts.includes('document-templates')) return `Template: ${label}`;
+  return i >= 0 && parts.length > i + 2 ? `${titleCase(parts[i + 1].replace(/^\d+-/, ''))} \u00B7 ${label}${parts.includes('versions') ? ' (earlier version)' : ''}` : label;
+}
+const VIEWER = path.join(here, 'pdf-viewer.html');
+function pdfViewerHtml(rel, abs) {
+  const src = '/file?p=' + encodeURIComponent(rel); const t = friendlyTitle(abs).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  return fs.readFileSync(VIEWER, 'utf8').replaceAll('__TITLE__', t).replace('__CFG__', JSON.stringify({ src, dl: src + '&dl=1' }).replace(/</g, '\\u003c'));
+}
+
 // ---------------- native folder picker (PC only) ----------------
 // The desktop app registers a real dialog; run without Electron, a Windows folder dialog is opened through PowerShell instead.
 let folderPicker = null;
@@ -443,8 +462,21 @@ async function handle(req, res, remote) {
       if (u.pathname === '/api/phone-info') return send(res, 200, phoneInfo());
       if (u.pathname === '/file') {
         const abs = resolveServedFile(u.searchParams.get('p')); if (!abs) { res.writeHead(404); return res.end('Not found'); }
-        if (fs.statSync(abs).isDirectory()) { res.writeHead(400); return res.end('Directory'); }
-        res.writeHead(200, { 'Content-Type': MIME[path.extname(abs).toLowerCase()] || 'text/plain; charset=utf-8' }); return fs.createReadStream(abs).pipe(res);
+        const st = fs.statSync(abs); if (st.isDirectory()) { res.writeHead(400); return res.end('Directory'); }
+        const disp = `${u.searchParams.get('dl') === '1' ? 'attachment' : 'inline'}; filename="${friendlyName(abs).replace(/[^\w.\- ]/g, '_')}"`; // a real name instead of "file.pdf" when saved on a phone
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(abs).toLowerCase()] || 'text/plain; charset=utf-8', 'Content-Length': st.size, 'Content-Disposition': disp }); return fs.createReadStream(abs).pipe(res);
+      }
+      if (u.pathname === '/pdf') { // in-app PDF viewer (phones cannot show PDFs inside the app)
+        const rel = u.searchParams.get('p') || ''; const abs = resolveServedFile(rel);
+        if (!abs || !/\.pdf$/i.test(abs) || !fs.statSync(abs).isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(pdfViewerHtml(rel, abs));
+      }
+      if (u.pathname.startsWith('/vendor/pdfjs/')) { // pdf.js, only these files: the two scripts, its standard fonts and character maps
+        const rest = u.pathname.slice('/vendor/pdfjs/'.length); const PJ = path.join(here, 'node_modules', 'pdfjs-dist'); let f = null;
+        if (rest === 'pdf.min.mjs' || rest === 'pdf.worker.min.mjs') f = path.join(PJ, 'legacy', 'build', rest);
+        else { const m = rest.match(/^(standard_fonts|cmaps)\/([\w-][\w.-]*)$/); if (m) f = path.join(PJ, m[1], m[2]); }
+        if (!f || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+        res.writeHead(200, { 'Content-Type': f.endsWith('.mjs') ? 'text/javascript; charset=utf-8' : 'application/octet-stream', 'Cache-Control': 'public, max-age=604800' }); return fs.createReadStream(f).pipe(res);
       }
       if (u.pathname === '/api/state') return send(res, 200, { ...collect(hrefFor), remote });
       if (u.pathname === '/api/workspace') return send(res, 200, workspace(rowOf(parseInt(u.searchParams.get('num'), 10))));
