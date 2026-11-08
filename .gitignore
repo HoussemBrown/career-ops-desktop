@@ -6,3 +6,8 @@ output/
 *.log
 *.pdf
 Thumbs.db
+android/build/
+android/dist/
+android/keystore/
+*.apk
+*.jks

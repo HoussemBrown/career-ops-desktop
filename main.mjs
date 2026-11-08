@@ -1,7 +1,7 @@
 // Desktop app for the career-ops job-search dashboard (Electron).
 // Runs its own local server on a random free port, reads the tracker on every load,
 // and reloads itself when the tracker or a report changes. Read-only: it never writes your data.
-import { app, BrowserWindow, Menu, shell, dialog } from 'electron';
+import { app, BrowserWindow, Menu, shell, dialog, powerSaveBlocker } from 'electron';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -84,8 +84,16 @@ app.whenReady().then(async () => {
       { type: 'separator' }, { role: 'quit' },
     ] },
   ]));
+  // While phone access is on, keep the PC from going to sleep (the screen may still turn off), so the phone can reach it.
+  let awake = null;
+  const syncAwake = () => {
+    let on = false; try { on = !!JSON.parse(fs.readFileSync(path.join(lib.dataRoot, 'data', 'dashboard-phone.json'), 'utf8')).enabled; } catch { /* off */ }
+    if (on && awake === null) awake = powerSaveBlocker.start('prevent-app-suspension');
+    if (!on && awake !== null) { powerSaveBlocker.stop(awake); awake = null; }
+  };
   try {
     await startServer();
+    syncAwake(); setInterval(syncAwake, 60_000);
     createWindow();
   } catch (e) {
     dialog.showErrorBox('Job Search Dashboard', 'Could not start: ' + (e && e.message ? e.message : e));

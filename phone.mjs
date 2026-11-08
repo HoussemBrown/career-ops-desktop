@@ -69,6 +69,11 @@ export async function gate(req, res, u, readBody) {
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Cache-Control', 'no-store');
   const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(o)); return true; };
   if (req.method === 'GET' && u.pathname === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json' }); res.end(JSON.stringify(MANIFEST)); return true; }
+  if (req.method === 'GET' && u.pathname === '/JobSearch.apk') { // the Android app holds no data, only the address
+    const f = path.join(here, 'android', 'dist', 'JobSearch.apk'); if (!fs.existsSync(f)) { res.writeHead(404); res.end('Not built yet'); return true; }
+    res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="JobSearch.apk"', 'Content-Length': fs.statSync(f).size });
+    fs.createReadStream(f).pipe(res); return true;
+  }
   if (req.method === 'GET' && ASSETS[u.pathname]) { const f = path.join(here, ASSETS[u.pathname]); if (!fs.existsSync(f)) { res.writeHead(404); res.end(); return true; } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }); fs.createReadStream(f).pipe(res); return true; }
   if (req.method === 'POST' && u.pathname === '/login') {
     const ip = req.socket.remoteAddress || '?';

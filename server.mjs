@@ -355,22 +355,27 @@ const err = (res, e, code = 400) => send(res, code, { ok: false, error: e.messag
 // Phone access: a second listener on the network, protected by a PIN. Same app, same data, same single process.
 let phoneServer = null;
 const phoneFile = () => dataPath('dashboard-phone.json');
-const phoneSettings = () => ({ enabled: false, port: 4180, ...readJson(phoneFile(), {}) });
+// bind '127.0.0.1' + serveUrl = reached only through `tailscale serve` (private HTTPS, no firewall rule needed); '0.0.0.0' = also on the home Wi-Fi.
+const phoneSettings = () => ({ enabled: false, port: 4180, bind: '0.0.0.0', serveUrl: '', ...readJson(phoneFile(), {}) });
 function listenPhone(port) {
   return new Promise((resolve, reject) => {
     const s = http.createServer((req, res) => handle(req, res, true)); s.once('error', reject);
-    s.listen(port, '0.0.0.0', () => { phoneServer = s; resolve(); });
+    s.listen(port, phoneSettings().bind === '127.0.0.1' ? '127.0.0.1' : '0.0.0.0', () => { phoneServer = s; resolve(); });
   });
 }
 async function setPhone(enabled, port) {
   if (phoneServer) { await new Promise((r) => { phoneServer.close(r); phoneServer.closeAllConnections?.(); }); phoneServer = null; }
-  const cur = phoneSettings(); const next = { enabled: !!enabled, port: Number(port) || cur.port };
+  const cur = phoneSettings(); const next = { ...cur, enabled: !!enabled, port: Number(port) || cur.port };
   if (next.enabled) { phone.getPin(); await listenPhone(next.port); }
   fs.mkdirSync(dataPath(), { recursive: true }); fs.writeFileSync(phoneFile(), JSON.stringify(next, null, 2));
   return next;
 }
 export async function maybeStartPhone() { const s = phoneSettings(); if (s.enabled && !phoneServer) { try { await listenPhone(s.port); console.log(`Phone access is on (port ${s.port}).`); } catch (e) { console.error('Phone access could not start: ' + e.message); } } }
-const phoneInfo = () => { const s = phoneSettings(); return { enabled: !!phoneServer, port: s.port, pin: s.enabled ? phone.getPin() : null, urls: phoneServer ? phone.networkUrls(s.port) : [] }; };
+const phoneInfo = () => {
+  const s = phoneSettings(); if (!phoneServer) return { enabled: false, port: s.port, pin: null, urls: [] };
+  const urls = [...(s.serveUrl ? [{ kind: 'Tailscale (private HTTPS, works anywhere)', url: s.serveUrl }] : []), ...(s.bind === '127.0.0.1' ? [] : phone.networkUrls(s.port))];
+  return { enabled: true, port: s.port, pin: phone.getPin(), urls, apk: s.serveUrl ? s.serveUrl.replace(/\/?$/, '/JobSearch.apk') : null };
+};
 
 export const handler = (req, res) => handle(req, res, false);
 async function handle(req, res, remote) {
