@@ -103,7 +103,7 @@ Create the folder ${folder}/ and produce EXACTLY these three deliverables in it:
 
 2) ${folder}/cover-letter-draft.json  -  a DRAFT motivation letter for this job. It is NOT a PDF: the candidate edits and approves the draft in the dashboard before any PDF exists. Follow modes/cover.md steps 0 to 8 for the content rules; where cover.md says to ask the four questions, PROPOSE your best answers instead (A why this company, B the problem you would solve, C a specific day-one approach, D tone), grounded in the posting, your research and the real profile. Never invent motivation without a basis. Specific to this company and role, honest, no filler, in the language of the posting. Exact JSON shape: ${DRAFT_SHAPE}
 
-3) ${folder}/portfolio.pdf  -  a tailored portfolio. Read data/portfolio-projects.json. Choose the 3 to 5 projects that best prove fit for THIS role. Write ${folder}/portfolio-payload.json as {"company":"${row.company}","role":"${row.role}","headline":"<one line, grounded in cv.md>","projects":[{"id":"<id from the library>","whyRelevant":"<one sentence under 300 chars, grounded ONLY in that project's summary>"}]}. Library projects already carry approved images under output/portfolio-assets/. Omit the images field to use the defaults (up to 6), or list at most 4 that suit this role (paths exactly as in the library). Do not use real people's likenesses.
+3) ${folder}/portfolio.pdf  -  a tailored portfolio. Read data/portfolio-projects.json. Choose the 3 to 5 projects that best prove fit for THIS role. Write ${folder}/portfolio-payload.json as {"company":"${row.company}","role":"${row.role}","headline":"<one line, grounded in cv.md>","projects":[{"id":"<id from the library>","whyRelevant":"<one sentence under 300 chars, grounded ONLY in that project's summary>"}]}. Library projects already carry approved images under output/portfolio-assets/. Each project's images are ordered as a story (see its "captions" in the library, e.g. die-line, blank product, UV gradient pass, final design): omit the images field to use all of them in order, or list up to 12 of THAT project's own images (paths exactly as in the library, never images from another project). Do not use images of real people from outside the library.
 Then run: node my-dashboard/portfolio.mjs --payload ${folder}/portfolio-payload.json --out ${folder}/portfolio.pdf
 
 Keep intermediate files (html, payloads, previews) in ${folder}/work/ (store the CV payload as ${folder}/work/cv-payload.json); only the deliverables, portfolio-payload.json and SUMMARY.md stay at the top of ${folder}/.\n${sourcesBlock(row)}\nFinally write ${folder}/SUMMARY.md (max 12 lines): what you emphasised, the honest gaps to be ready for, and questions to ask the recruiter about visa sponsorship and relocation.
@@ -232,7 +232,8 @@ function workspace(row) {
     letterDraft: rd('cover-letter-draft.json', null), letterDraftAt: stamp('cover-letter-draft.json'), letterPdfAt: stamp('cover-letter.pdf'),
     portfolioPayload: rd('portfolio-payload.json', null), cvAt: stamp('cv.pdf'), portfolioAt: stamp('portfolio.pdf'),
     sources: { urls: [], notes: '', ...rd('sources.json', {}) }, assets: list('assets'), versions: list('versions'),
-    library: (lib.projects || []).map((p) => ({ id: p.id, title: p.title, summary: p.summary, internal: !!p.internal, images: (p.images || []).map((rel) => ({ rel, href: hrefFor(rel) })) })),
+    templates: templateList().map((t) => ({ ...t, href: t.pdf ? hrefFor(t.pdf) : null })), hasData: { cv: !!rd('work/cv-payload.json', null), letter: !!rd('cover-letter-draft.json', null), portfolio: !!rd('portfolio-payload.json', null) },
+    library: (lib.projects || []).map((p) => ({ id: p.id, title: p.title, summary: p.summary, internal: !!p.internal, captions: p.captions || {}, images: (p.images || []).map((rel) => ({ rel, href: hrefFor(rel) })) })),
     files: { cv: fs.existsSync(path.join(dir, 'cv.pdf')) ? `${rel}/cv.pdf` : null, cover: fs.existsSync(path.join(dir, 'cover-letter.pdf')) ? `${rel}/cover-letter.pdf` : null, portfolio: fs.existsSync(path.join(dir, 'portfolio.pdf')) ? `${rel}/portfolio.pdf` : null },
   };
 }
@@ -302,7 +303,7 @@ Current payload: ${folder}/portfolio-payload.json. Library of verified projects:
 ${sourcesBlock(row)}
 The candidate asked for these changes:
 """${comments || '(no specific comments: improve the fit to the posting)'}"""
-Rewrite ${folder}/portfolio-payload.json: {"company","role","headline","projects":[{"id","whyRelevant" (one sentence under 300 chars grounded ONLY in that project's summary),"images":[optional relative paths inside ${folder}/assets/],"links":[optional https URLs the candidate provided]}],"links":[optional {"label","url"} from the candidate's provided URLs]}. Then run: node my-dashboard/portfolio.mjs --payload ${folder}/portfolio-payload.json --out ${folder}/portfolio.pdf
+Rewrite ${folder}/portfolio-payload.json: {"company","role","headline","projects":[{"id","whyRelevant" (one sentence under 300 chars grounded ONLY in that project's summary),"images":[optional, up to 12, of THAT project's own library images (paths exactly as in data/portfolio-projects.json, keep their story order) or files inside ${folder}/assets/],"links":[optional https URLs the candidate provided]}],"links":[optional {"label","url"} from the candidate's provided URLs]}. Then run: node my-dashboard/portfolio.mjs --payload ${folder}/portfolio-payload.json --out ${folder}/portfolio.pdf
 Print a final line starting with DONE:.`;
 }
 async function approveLetter(row, d) {
@@ -334,13 +335,67 @@ async function buildPortfolio(row, payload) {
   const okRoots = [path.resolve(dir), path.resolve(root, 'output', 'portfolio-assets')];
   const ok = (p) => okRoots.some((r) => path.resolve(root, p).startsWith(r + path.sep));
   const clean2 = { company: row.company, role: row.role, headline: clean(payload.headline, 300),
-    projects: (payload.projects || []).slice(0, 5).map((p) => ({ id: String(p.id), whyRelevant: clean(p.whyRelevant, 300), images: (p.images || []).filter(ok).slice(0, 6), links: (p.links || []).filter((u) => /^https?:\/\//i.test(u)).slice(0, 5) })),
+    projects: (payload.projects || []).slice(0, 5).map((p) => ({ id: String(p.id), whyRelevant: clean(p.whyRelevant, 300), images: (p.images || []).filter(ok).slice(0, 12), links: (p.links || []).filter((u) => /^https?:\/\//i.test(u)).slice(0, 5) })),
     links: (payload.links || []).map((l) => ({ label: clean(l.label, 80), url: String(l.url || '') })).filter((l) => /^https?:\/\//i.test(l.url)).slice(0, 12) };
   const pf = path.join(dir, 'portfolio-payload.json'); fs.writeFileSync(pf, JSON.stringify(clean2, null, 2));
   snapshot(row, ['portfolio.pdf']);
   const r = await execNode(['my-dashboard/portfolio.mjs', '--payload', pf, '--out', `${appRel(row)}/portfolio.pdf`], { timeout: 120000 });
   if (!r.ok) throw new Error((r.stderr || r.stdout).trim().split('\n').slice(-2).join(' ').slice(0, 400));
   return { log: r.stdout.trim() };
+}
+
+// ---------------- native folder picker (PC only) ----------------
+// The desktop app registers a real dialog; run without Electron, a Windows folder dialog is opened through PowerShell instead.
+let folderPicker = null;
+export function setFolderPicker(fn) { folderPicker = fn; }
+async function pickFolderDialog(start) {
+  if (folderPicker) return folderPicker(start);
+  const ps = `Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'Choose a folder with images, PDFs or notes'; $d.ShowNewFolderButton = $false; if ($d.ShowDialog() -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }`;
+  const r = await new Promise((resolve) => { const c = spawn('powershell.exe', ['-NoProfile', '-STA', '-Command', ps], { windowsHide: false }); let o = ''; c.stdout.on('data', (x) => { o += x; }); c.on('close', () => resolve(o.trim())); c.on('error', () => resolve('')); });
+  return r;
+}
+
+// ---------------- reusable document templates ----------------
+// A template = the choices behind a finished CV / letter / portfolio (JSON) + a copy of its PDF to look at.
+// Stored in output/document-templates/ (your data, never uploaded). Reusing one never copies another job's company name into the new document.
+const TPL_DIR = path.join(root, 'output', 'document-templates');
+const TPL_KINDS = { cv: { src: 'work/cv-payload.json', pdf: 'cv.pdf', label: 'CV' }, letter: { src: 'cover-letter-draft.json', pdf: 'cover-letter.pdf', label: 'motivation letter' }, portfolio: { src: 'portfolio-payload.json', pdf: 'portfolio.pdf', label: 'portfolio' } };
+const tplSlug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'template';
+function templateList() {
+  try {
+    return fs.readdirSync(TPL_DIR).filter((n) => n.endsWith('.json')).map((n) => { const t = readJson(path.join(TPL_DIR, n), null); if (!t || !TPL_KINDS[t.kind]) return null;
+      const pdf = path.join(TPL_DIR, n.replace(/\.json$/, '.pdf')); const pdfRel = fs.existsSync(pdf) ? `output/document-templates/${n.replace(/\.json$/, '.pdf')}` : null;
+      return { id: t.id, kind: t.kind, name: t.name, createdAt: t.createdAt, from: t.from || null, pdf: pdfRel }; }).filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+  } catch { return []; }
+}
+function saveTemplate(row, kind, name) {
+  const k = TPL_KINDS[kind]; if (!k) throw new Error('Unknown document kind');
+  const dir = appDir(row); const srcFile = path.join(dir, k.src);
+  const payload = readJson(srcFile, null);
+  if (!payload) throw new Error(`There is no saved ${k.label} data for this application yet. Create or regenerate the ${k.label} first.`);
+  const nm = clean(name, 60) || `${k.label} for ${row.company}`;
+  const id = `${kind}-${tplSlug(nm)}-${Date.now().toString(36)}`;
+  if (kind === 'portfolio') { delete payload.company; delete payload.role; }
+  fs.mkdirSync(TPL_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TPL_DIR, id + '.json'), JSON.stringify({ id, kind, name: nm, createdAt: Date.now(), from: { company: row.company, role: row.role }, payload }, null, 2));
+  const pdf = path.join(dir, k.pdf); if (fs.existsSync(pdf)) fs.copyFileSync(pdf, path.join(TPL_DIR, id + '.pdf'));
+  return { id, name: nm };
+}
+function readTemplate(id) {
+  const f = path.join(TPL_DIR, path.basename(String(id || '')) + '.json'); const t = readJson(f, null);
+  if (!t || !TPL_KINDS[t.kind]) throw new Error('That template no longer exists'); return t;
+}
+async function applyTemplate(row, kind, id) {
+  const t = readTemplate(id); if (t.kind !== kind) throw new Error(`That is a ${t.kind} template, not a ${kind} one`);
+  const dir = appDir(row); fs.mkdirSync(path.join(dir, 'work'), { recursive: true });
+  if (kind === 'portfolio') { await buildPortfolio(row, t.payload); return { ok: true }; }
+  if (kind === 'letter') { snapshot(row, ['cover-letter-draft.json']); fs.writeFileSync(path.join(dir, 'cover-letter-draft.json'), JSON.stringify({ ...t.payload, notes: `Started from your saved template "${t.name}". It was written for ${t.from?.company || 'another job'}: update everything that names the company or the role.` }, null, 2)); return { ok: true }; }
+  fs.writeFileSync(path.join(dir, 'work', 'template-cv-payload.json'), JSON.stringify(t.payload, null, 2));
+  return { ok: true, regen: true, comments: `Use my saved CV template "${t.name}" as the starting point: read ${appRel(row)}/work/template-cv-payload.json and keep its structure, section order, layout and wording style. Re-tailor the summary, bullet order and projects to THIS job. Every fact must still come from cv.md; do not copy company names or claims from the template's original job.` };
+}
+function deleteTemplate(id) {
+  const base = path.join(TPL_DIR, path.basename(String(id || ''))); readTemplate(id);
+  for (const ext of ['.json', '.pdf']) { try { fs.unlinkSync(base + ext); } catch { /* already gone */ } }
 }
 
 // ---------------- HTTP ----------------
@@ -455,6 +510,10 @@ async function handle(req, res, remote) {
     if (p === '/api/ws/portfolio-build') return send(res, 200, { ok: true, ...(await buildPortfolio(rowOf(b.num), b.payload || {})) });
     if (p === '/api/ws/sources') { saveSources(rowOf(b.num), b); return send(res, 200, { ok: true }); }
     if (p === '/api/ws/add-folder') return send(res, 200, { ok: true, ...addFolder(rowOf(b.num), b.path) });
+    if (p === '/api/pick-folder') { if (remote) throw new Error('This only works on the PC.'); const picked = await pickFolderDialog(String(b.start || '')); return send(res, 200, { ok: true, path: picked || '' }); }
+    if (p === '/api/ws/template-save') return send(res, 200, { ok: true, ...saveTemplate(rowOf(b.num), String(b.kind), b.name) });
+    if (p === '/api/ws/template-apply') return send(res, 200, await applyTemplate(rowOf(b.num), String(b.kind), b.id));
+    if (p === '/api/ws/template-delete') { deleteTemplate(b.id); return send(res, 200, { ok: true }); }
     if (p === '/api/task/regen') {
       const row = rowOf(b.num); const kind = ['cv', 'letter', 'portfolio'].includes(b.kind) ? b.kind : null; if (!kind) throw new Error('Unknown kind');
       const key = `${kind}${row.num}`; if (runningOf('regen', key)) throw new Error('Already regenerating this');
