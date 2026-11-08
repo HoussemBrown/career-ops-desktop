@@ -21,7 +21,7 @@ function closeWorkspace(){ ws.open=false; $('#ws').classList.remove('open'); }
 const dirty = () => { ws.dirty=true; };
 // Phones cannot show a PDF inside the page, so there the preview is a button that opens the phone's PDF viewer.
 const frame = (rel, at) => !rel ? null : DATA.remote
-  ? h('div',{class:'nopreview'}, h('p',{},'On a phone, PDFs open in your PDF viewer.'), h('button',{class:'btn primary big',onclick:()=>openFile(rel)},'Open the PDF'))
+  ? h('div',{class:'nopreview'}, h('p',{},'Opens full screen in the app. Pinch or double-tap to zoom; Save keeps a copy in Downloads.'), h('button',{class:'btn primary big',onclick:()=>openFile(rel)},'View the PDF'))
   : h('iframe',{src:'/file?p='+encodeURIComponent(rel)+'&v='+Math.round(at||0)+'#view=FitH'});
 const wsRunning = (kind) => isRunning('regen', kind+ws.num) || (kind==='all' && isRunning('prepare','row'+ws.num));
 function area(label, obj, key, rows){ const t = h('textarea',{rows:rows||3,oninput:e=>{obj[key]=e.target.value;dirty();}}); t.value = obj[key]||''; return h('div',{style:'margin:6px 0'}, h('div',{class:'small muted'},label), t); }

@@ -1,1 +1,1 @@
-{"name":"job-search-dashboard","version":"1.0.0","private":true,"type":"module","main":"main.mjs","description":"Desktop app for my career-ops job search","devDependencies":{"electron":"^45.2.3"}}
+{"name":"job-search-dashboard","version":"1.0.0","private":true,"type":"module","main":"main.mjs","description":"Desktop app for my career-ops job search","devDependencies":{"electron":"^45.2.3"},"dependencies":{"pdfjs-dist":"^4.10.38"}}

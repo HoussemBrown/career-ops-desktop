@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- In-app PDF viewer for the phone (Android WebView and mobile browsers cannot show PDFs themselves).
+     Pages are drawn by pdf.js (my-dashboard/node_modules/pdfjs-dist), served by this dashboard: nothing is fetched from the internet. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:dark;--bar:56px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#0f1318;color:#e6ebf2;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#bar{position:fixed;left:0;right:0;top:0;z-index:5;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:rgba(18,24,33,.95);backdrop-filter:blur(8px);border-bottom:1px solid #253041}
+#bar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#pg{color:#9aa6b8;font-size:13px;white-space:nowrap}
+button,a.b{font:inherit;font-weight:600;color:#e6ebf2;background:#222b38;border:1px solid #3a4658;border-radius:10px;height:38px;min-width:38px;padding:0 11px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+button:disabled{opacity:.4}
+a.b.pri{background:#4f8cff;border-color:#4f8cff;color:#04101d}
+#pages{padding:calc(var(--bar) + env(safe-area-inset-top) + 12px) 8px 48px;display:flex;flex-direction:column;align-items:center;gap:12px;width:max-content;min-width:100%;transform-origin:0 0}
+.page{position:relative;background:#f1f3f7;box-shadow:0 4px 18px rgba(0,0,0,.55);border-radius:2px;overflow:hidden}
+.page .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a93a6;font-size:13px}
+.page canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.page a{position:absolute;display:block;z-index:2}
+#msg{padding:calc(var(--bar) + 60px) 24px 0;text-align:center;color:#9aa6b8}
+#msg a{color:#7fb0ff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222b38;border:1px solid #3a4658;border-radius:12px;padding:10px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+</style></head><body>
+<div id="bar"><button id="back" aria-label="Back">&#8592;</button><div class="t">__TITLE__</div><span id="pg"></span><button id="zo" aria-label="Zoom out" disabled>&#8722;</button><button id="zi" aria-label="Zoom in">+</button><a class="b pri" id="dl" href="#">Save</a></div>
+<div id="msg">Opening the PDF&hellip;</div>
+<div id="pages"></div><div id="toast"></div>
+<script type="application/json" id="cfg">__CFG__</script>
+<script type="module">
+const cfg = JSON.parse(document.getElementById('cfg').textContent);
+const $ = (id) => document.getElementById(id);
+const inFrame = window.parent !== window;
+const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); };
+$('back').onclick = () => { if (inFrame) parent.postMessage({ type: 'pdf-close' }, location.origin); else if (history.length > 1) history.back(); else location.href = '/'; };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') $('back').click(); });
+$('dl').href = cfg.dl;
+$('dl').addEventListener('click', () => toast(/JobSearchApp/.test(navigator.userAgent) ? 'Saving to Downloads / JobSearch. Tap the notification to open it.' : 'Downloading...'));
+
+let pdfjs, doc;
+try { pdfjs = await import('/vendor/pdfjs/pdf.min.mjs'); }
+catch (e) { $('msg').textContent = 'The PDF viewer could not load: ' + e.message; throw e; }
+pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs';
+try {
+  doc = await pdfjs.getDocument({ url: cfg.src, withCredentials: true, standardFontDataUrl: '/vendor/pdfjs/standard_fonts/', cMapUrl: '/vendor/pdfjs/cmaps/', cMapPacked: true }).promise;
+} catch (e) {
+  const st = e && e.status;
+  $('msg').innerHTML = st === 401 || st === 403 ? 'You have been signed out. <a href="/" target="_top">Sign in again</a>.' : 'Could not open this PDF: ' + String((e && e.message) || e).replace(/</g, '&lt;');
+  throw e;
+}
+$('msg').remove();
+
+const holder = $('pages'); const pages = []; const visible = new Set();
+const DPR = Math.min(window.devicePixelRatio || 1, 3);
+const MAXPX = 2600; // widest canvas drawn, keeps memory low on phones
+let zoom = 1;
+const fitW = () => Math.min(document.documentElement.clientWidth - 16, 980);
+for (let i = 1; i <= doc.numPages; i++) {
+  const page = await doc.getPage(i); const vp = page.getViewport({ scale: 1 });
+  const box = document.createElement('div'); box.className = 'page'; box.dataset.i = i;
+  const ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = 'Page ' + i; box.appendChild(ph);
+  holder.appendChild(box); pages.push({ i, page, w: vp.width, h: vp.height, box, canvas: null, scale: 0, task: null, links: false });
+}
+function layout() { const w = fitW() * zoom; for (const p of pages) { p.box.style.width = w + 'px'; p.box.style.height = (w * p.h / p.w) + 'px'; } }
+async function render(p) {
+  const cssW = parseFloat(p.box.style.width); let scale = cssW / p.w * DPR; if (p.w * scale > MAXPX) scale = MAXPX / p.w;
+  if (p.canvas && Math.abs(p.scale - scale) < 0.01) return;
+  if (p.task) { try { p.task.cancel(); } catch { /* already done */ } }
+  const vp = p.page.getViewport({ scale }); const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+  const task = p.page.render({ canvasContext: c.getContext('2d'), viewport: vp }); p.task = task;
+  try { await task.promise; } catch { return; } // replaced by a newer render
+  if (p.task !== task) return;
+  p.task = null; if (p.canvas) { p.canvas.width = 0; p.canvas.remove(); } p.box.prepend(c); p.canvas = c; p.scale = scale;
+  if (!p.links) { p.links = true; addLinks(p); }
+}
+function release(p) { if (p.task) { try { p.task.cancel(); } catch { /* done */ } p.task = null; } if (p.canvas) { p.canvas.width = 0; p.canvas.remove(); p.canvas = null; p.scale = 0; } }
+async function addLinks(p) { // the PDF's web links (Behance, YouTube...) stay tappable
+  try {
+    const vp = p.page.getViewport({ scale: 1 });
+    for (const a of await p.page.getAnnotations()) {
+      if (a.subtype !== 'Link' || !a.url || !/^https?:/i.test(a.url)) continue;
+      const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect); const el = document.createElement('a');
+      el.href = a.url; el.target = '_blank'; el.rel = 'noopener'; el.title = a.url;
+      Object.assign(el.style, { left: Math.min(x1, x2) / vp.width * 100 + '%', top: Math.min(y1, y2) / vp.height * 100 + '%', width: Math.abs(x2 - x1) / vp.width * 100 + '%', height: Math.abs(y2 - y1) / vp.height * 100 + '%' });
+      p.box.appendChild(el);
+    }
+  } catch { /* links are a bonus */ }
+}
+const io = new IntersectionObserver((es) => { for (const e of es) { const p = pages[+e.target.dataset.i - 1]; if (e.isIntersecting) { visible.add(p); render(p); } else { visible.delete(p); release(p); } } }, { rootMargin: '120% 0px' });
+layout(); pages.forEach((p) => io.observe(p.box));
+
+function current() { const mid = innerHeight * 0.4; let best = 1; for (const p of pages) if (p.box.getBoundingClientRect().top <= mid) best = p.i; $('pg').textContent = best + ' / ' + pages.length; }
+addEventListener('scroll', () => requestAnimationFrame(current), { passive: true }); current();
+
+function setZoom(z, ax, ay) { // (ax, ay): the point on screen that stays put
+  z = Math.max(1, Math.min(4, z)); if (Math.abs(z - zoom) < 0.01) return;
+  ax = ax ?? innerWidth / 2; ay = ay ?? innerHeight / 2;
+  const top = pages[0].box.offsetTop; const docX = scrollX + ax, docY = scrollY + ay; const r = z / zoom;
+  zoom = z; layout(); scrollTo(docX * r - ax, (docY - top) * r + top - ay);
+  for (const p of visible) render(p);
+  $('zo').disabled = zoom <= 1.001; $('zi').disabled = zoom >= 3.999; current();
+}
+$('zi').onclick = () => setZoom(zoom * 1.4);
+$('zo').onclick = () => setZoom(zoom / 1.4);
+addEventListener('resize', () => { layout(); for (const p of visible) render(p); });
+
+// pinch to zoom (the app's WebView has no built-in zoom), double-tap to zoom in / back out
+let pinch = null, lastTap = 0;
+const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 2) return; const t = e.touches;
+  pinch = { d0: dist(t), cx: (t[0].clientX + t[1].clientX) / 2, cy: (t[0].clientY + t[1].clientY) / 2, r: 1 };
+  holder.style.transformOrigin = (scrollX + pinch.cx) + 'px ' + (scrollY + pinch.cy) + 'px';
+}, { passive: true });
+addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2) return; e.preventDefault();
+  pinch.r = Math.max(1 / zoom, Math.min(4 / zoom, dist(e.touches) / pinch.d0)); holder.style.transform = 'scale(' + pinch.r + ')';
+}, { passive: false });
+addEventListener('touchend', (e) => {
+  if (pinch) { if (e.touches.length >= 2) return; const p = pinch; pinch = null; holder.style.transform = ''; setZoom(zoom * p.r, p.cx, p.cy); lastTap = 0; return; }
+  if (e.changedTouches.length !== 1 || e.touches.length) return;
+  const now = Date.now(); const t = e.changedTouches[0];
+  if (now - lastTap < 300) { setZoom(zoom > 1.05 ? 1 : 2.2, t.clientX, t.clientY); lastTap = 0; } else lastTap = now;
+});
+window.__pdfReady = true; // used by the dashboard's own tests
+</script></body></html>
