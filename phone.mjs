@@ -90,6 +90,6 @@ export async function gate(req, res, u, readBody) {
     return json(401, { ok: false, error: 'Please sign in' });
   }
   // signed in, but some things only make sense on the PC itself
-  if (u.pathname === '/api/open' || u.pathname.startsWith('/api/phone')) return json(403, { ok: false, error: 'This only works on the PC.' });
+  if (u.pathname === '/api/open' || u.pathname === '/api/pick-folder' || u.pathname.startsWith('/api/phone')) return json(403, { ok: false, error: 'This only works on the PC.' });
   return false;
 }

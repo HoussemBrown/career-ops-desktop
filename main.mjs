@@ -25,6 +25,13 @@ async function startServer() {
   const started = await lib.startServer(0);
   server = started.server;
   origin = `http://127.0.0.1:${started.port}`;
+  // real folder dialog for the "Browse..." buttons: it returns the chosen path to the page
+  lib.setFolderPicker(async (start) => {
+    const opts = { title: 'Choose a folder with images, PDFs or notes', properties: ['openDirectory'] };
+    if (start && fs.existsSync(start)) opts.defaultPath = start;
+    const r = win && !win.isDestroyed() ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+    return r.canceled || !r.filePaths.length ? '' : r.filePaths[0];
+  });
 }
 
 function watchForChanges() {
