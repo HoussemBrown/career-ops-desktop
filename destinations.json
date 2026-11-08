@@ -1,0 +1,702 @@
+{
+    "source":  "Optional indicative per-country figures (fit %, salary) can be placed in destinations.local.json, which is never committed.",
+    "countries":  [
+                      {
+                          "id":  "uae",
+                          "label":  "United Arab Emirates",
+                          "match":  [
+                                        "united arab emirates",
+                                        "uae",
+                                        "dubai",
+                                        "abu dhabi",
+                                        "sharjah"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "United Arab Emirates",
+                                                         "UAE"
+                                                     ],
+                                       "cities":  [
+                                                      "Dubai",
+                                                      "Abu Dhabi"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "fr",
+                          "label":  "France",
+                          "match":  [
+                                        "france",
+                                        "paris",
+                                        "lyon",
+                                        "marseille",
+                                        "toulouse",
+                                        "bordeaux",
+                                        "lille",
+                                        "nantes"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "France"
+                                                     ],
+                                       "cities":  [
+                                                      "Paris"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "sa",
+                          "label":  "Saudi Arabia",
+                          "match":  [
+                                        "saudi",
+                                        "riyadh",
+                                        "jeddah",
+                                        "dammam",
+                                        "neom"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Saudi Arabia"
+                                                     ],
+                                       "cities":  [
+                                                      "Riyadh"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "ie",
+                          "label":  "Ireland",
+                          "match":  [
+                                        "ireland",
+                                        "dublin",
+                                        "cork",
+                                        "galway"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Ireland"
+                                                     ],
+                                       "cities":  [
+                                                      "Dublin"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "qa",
+                          "label":  "Qatar",
+                          "match":  [
+                                        "qatar",
+                                        "doha"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Qatar"
+                                                     ],
+                                       "cities":  [
+                                                      "Doha"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "ca",
+                          "label":  "Canada",
+                          "match":  [
+                                        "canada",
+                                        "toronto",
+                                        "montreal",
+                                        "vancouver",
+                                        "burnaby",
+                                        "ottawa",
+                                        "calgary",
+                                        "quebec",
+                                        "british columbia",
+                                        "ontario"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Canada"
+                                                     ],
+                                       "cities":  [
+                                                      "Montreal",
+                                                      "Toronto",
+                                                      "Vancouver"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "us",
+                          "label":  "United States",
+                          "match":  [
+                                        "united states",
+                                        "usa",
+                                        "u.s.",
+                                        "us",
+                                        "california",
+                                        "new york",
+                                        "san francisco",
+                                        "seattle",
+                                        "texas",
+                                        "massachusetts",
+                                        "los angeles",
+                                        "austin",
+                                        "boston"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "United States",
+                                                         "USA"
+                                                     ],
+                                       "cities":  [
+
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "uk",
+                          "label":  "United Kingdom",
+                          "match":  [
+                                        "united kingdom",
+                                        "uk",
+                                        "england",
+                                        "london",
+                                        "guildford",
+                                        "manchester",
+                                        "edinburgh",
+                                        "scotland"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "United Kingdom",
+                                                         "UK"
+                                                     ],
+                                       "cities":  [
+                                                      "London"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "se",
+                          "label":  "Sweden",
+                          "match":  [
+                                        "sweden",
+                                        "stockholm"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Sweden"
+                                                     ],
+                                       "cities":  [
+                                                      "Stockholm"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "hu",
+                          "label":  "Hungary",
+                          "match":  [
+                                        "hungary",
+                                        "budapest"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Hungary"
+                                                     ],
+                                       "cities":  [
+                                                      "Budapest"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "de",
+                          "label":  "Germany",
+                          "match":  [
+                                        "germany",
+                                        "berlin",
+                                        "munich",
+                                        "hamburg",
+                                        "frankfurt"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Germany"
+                                                     ],
+                                       "cities":  [
+                                                      "Berlin",
+                                                      "Munich"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "nl",
+                          "label":  "Netherlands",
+                          "match":  [
+                                        "netherlands",
+                                        "amsterdam",
+                                        "rotterdam"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Netherlands"
+                                                     ],
+                                       "cities":  [
+                                                      "Amsterdam"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "es",
+                          "label":  "Spain",
+                          "match":  [
+                                        "spain",
+                                        "madrid",
+                                        "barcelona"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Spain"
+                                                     ],
+                                       "cities":  [
+                                                      "Madrid",
+                                                      "Barcelona"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "pt",
+                          "label":  "Portugal",
+                          "match":  [
+                                        "portugal",
+                                        "lisbon",
+                                        "porto"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Portugal"
+                                                     ],
+                                       "cities":  [
+                                                      "Lisbon"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "pl",
+                          "label":  "Poland",
+                          "match":  [
+                                        "poland",
+                                        "warsaw",
+                                        "krakow"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Poland"
+                                                     ],
+                                       "cities":  [
+                                                      "Warsaw"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "it",
+                          "label":  "Italy",
+                          "match":  [
+                                        "italy",
+                                        "milan",
+                                        "rome"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Italy"
+                                                     ],
+                                       "cities":  [
+                                                      "Milan"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "ch",
+                          "label":  "Switzerland",
+                          "match":  [
+                                        "switzerland",
+                                        "zurich",
+                                        "geneva"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Switzerland"
+                                                     ],
+                                       "cities":  [
+                                                      "Zurich"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "be",
+                          "label":  "Belgium",
+                          "match":  [
+                                        "belgium",
+                                        "brussels"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Belgium"
+                                                     ],
+                                       "cities":  [
+                                                      "Brussels"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "at",
+                          "label":  "Austria",
+                          "match":  [
+                                        "austria",
+                                        "vienna"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Austria"
+                                                     ],
+                                       "cities":  [
+                                                      "Vienna"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "dk",
+                          "label":  "Denmark",
+                          "match":  [
+                                        "denmark",
+                                        "copenhagen"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Denmark"
+                                                     ],
+                                       "cities":  [
+                                                      "Copenhagen"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "no",
+                          "label":  "Norway",
+                          "match":  [
+                                        "norway",
+                                        "oslo"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Norway"
+                                                     ],
+                                       "cities":  [
+                                                      "Oslo"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "fi",
+                          "label":  "Finland",
+                          "match":  [
+                                        "finland",
+                                        "helsinki"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Finland"
+                                                     ],
+                                       "cities":  [
+                                                      "Helsinki"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "tr",
+                          "label":  "Turkey",
+                          "match":  [
+                                        "turkey",
+                                        "turkiye",
+                                        "istanbul"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Turkey"
+                                                     ],
+                                       "cities":  [
+                                                      "Istanbul"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "eg",
+                          "label":  "Egypt",
+                          "match":  [
+                                        "egypt",
+                                        "cairo"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Egypt"
+                                                     ],
+                                       "cities":  [
+                                                      "Cairo"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "ma",
+                          "label":  "Morocco",
+                          "match":  [
+                                        "morocco",
+                                        "casablanca"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Morocco"
+                                                     ],
+                                       "cities":  [
+                                                      "Casablanca"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "tn",
+                          "label":  "Tunisia",
+                          "match":  [
+                                        "tunisia",
+                                        "tunis",
+                                        "ariana",
+                                        "ben arous",
+                                        "sfax",
+                                        "sousse"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Tunisia"
+                                                     ],
+                                       "cities":  [
+                                                      "Tunis"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "in",
+                          "label":  "India",
+                          "match":  [
+                                        "india",
+                                        "bangalore",
+                                        "bengaluru",
+                                        "mumbai",
+                                        "delhi",
+                                        "hyderabad",
+                                        "pune"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "India"
+                                                     ],
+                                       "cities":  [
+                                                      "Bangalore"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "sg",
+                          "label":  "Singapore",
+                          "match":  [
+                                        "singapore"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Singapore"
+                                                     ],
+                                       "cities":  [
+
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "au",
+                          "label":  "Australia",
+                          "match":  [
+                                        "australia",
+                                        "sydney",
+                                        "melbourne"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Australia"
+                                                     ],
+                                       "cities":  [
+                                                      "Sydney"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "jp",
+                          "label":  "Japan",
+                          "match":  [
+                                        "japan",
+                                        "tokyo"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Japan"
+                                                     ],
+                                       "cities":  [
+                                                      "Tokyo"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "kr",
+                          "label":  "South Korea",
+                          "match":  [
+                                        "korea",
+                                        "seoul"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "South Korea"
+                                                     ],
+                                       "cities":  [
+                                                      "Seoul"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "cn",
+                          "label":  "China",
+                          "match":  [
+                                        "china",
+                                        "shanghai",
+                                        "beijing"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "China"
+                                                     ],
+                                       "cities":  [
+                                                      "Shanghai"
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "hk",
+                          "label":  "Hong Kong",
+                          "match":  [
+                                        "hong kong"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Hong Kong"
+                                                     ],
+                                       "cities":  [
+
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "br",
+                          "label":  "Brazil",
+                          "match":  [
+                                        "brazil",
+                                        "sao paulo"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Brazil"
+                                                     ],
+                                       "cities":  [
+
+                                                  ]
+                                   }
+                      },
+                      {
+                          "id":  "mx",
+                          "label":  "Mexico",
+                          "match":  [
+                                        "mexico"
+                                    ],
+                          "scan":  {
+                                       "countries":  [
+                                                         "Mexico"
+                                                     ],
+                                       "cities":  [
+
+                                                  ]
+                                   }
+                      }
+                  ],
+    "regionWords":  [
+                        "emea",
+                        "europe",
+                        "worldwide",
+                        "anywhere",
+                        "global",
+                        "apac",
+                        "remote"
+                    ],
+    "titles":  [
+                   {
+                       "id":  "senior3d",
+                       "label":  "Senior 3D Artist",
+                       "match":  [
+                                     "senior 3d artist",
+                                     "3d artist",
+                                     "3d visuali",
+                                     "3d designer",
+                                     "visualiser"
+                                 ]
+                   },
+                   {
+                       "id":  "ct",
+                       "label":  "Creative Technologist",
+                       "match":  [
+                                     "creative technolog"
+                                 ]
+                   },
+                   {
+                       "id":  "cgi",
+                       "label":  "Product / CGI 3D Artist",
+                       "match":  [
+                                     "cgi",
+                                     "product visuali",
+                                     "product 3d",
+                                     "product render"
+                                 ]
+                   },
+                   {
+                       "id":  "gen",
+                       "label":  "3D Generalist / Lookdev",
+                       "match":  [
+                                     "generalist",
+                                     "lookdev",
+                                     "look dev",
+                                     "look-dev"
+                                 ]
+                   },
+                   {
+                       "id":  "aip",
+                       "label":  "AI Pipeline Artist",
+                       "match":  [
+                                     "ai pipeline",
+                                     "ai workflow",
+                                     "ai artist",
+                                     "generative ai",
+                                     "ai creative",
+                                     "ai motion",
+                                     "pipeline td",
+                                     "pipeline artist"
+                                 ]
+                   },
+                   {
+                       "id":  "ad",
+                       "label":  "3D Art Director",
+                       "match":  [
+                                     "art director",
+                                     "directeur artistique",
+                                     "creative director"
+                                 ]
+                   }
+               ]
+}

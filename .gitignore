@@ -1,0 +1,8 @@
+node_modules/
+*.local.json
+.env
+.env.*
+output/
+*.log
+*.pdf
+Thumbs.db
