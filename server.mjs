@@ -344,6 +344,15 @@ async function buildPortfolio(row, payload) {
   return { log: r.stdout.trim() };
 }
 
+// ---------------- colour theme, remembered separately for the PC and for the phone ----------------
+const THEME_IDS = ['midnight', 'aurora', 'forest', 'ember', 'rose', 'graphite', 'daylight', 'paper'];
+const themeFile = () => dataPath('dashboard-theme.json');
+const themeFor = (remote) => { const v = readJson(themeFile(), {})[remote ? 'phone' : 'desktop']; return THEME_IDS.includes(v) ? v : 'midnight'; };
+function saveTheme(remote, id) {
+  if (!THEME_IDS.includes(id)) throw new Error('Unknown theme');
+  const cur = readJson(themeFile(), {}); cur[remote ? 'phone' : 'desktop'] = id; fs.mkdirSync(path.dirname(themeFile()), { recursive: true }); fs.writeFileSync(themeFile(), JSON.stringify(cur, null, 2));
+}
+
 // ---------------- PDFs on the phone ----------------
 const DOC_LABEL = [[/^cv/i, 'CV'], [/^cover-letter/i, 'Motivation letter'], [/^portfolio/i, 'Portfolio']];
 const titleCase = (s) => s.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
@@ -458,7 +467,7 @@ async function handle(req, res, remote) {
     const u = new URL(req.url, 'http://127.0.0.1');
     if (remote && await phone.gate(req, res, u, readBody)) return;
     if (req.method === 'GET') {
-      if (u.pathname === '/') { const { html } = renderHtml(hrefFor, TOKEN, { remote }); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(html); }
+      if (u.pathname === '/') { const { html } = renderHtml(hrefFor, TOKEN, { remote, theme: themeFor(remote) }); res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(html); }
       if (u.pathname === '/api/phone-info') return send(res, 200, phoneInfo());
       if (u.pathname === '/file') {
         const abs = resolveServedFile(u.searchParams.get('p')); if (!abs) { res.writeHead(404); return res.end('Not found'); }
@@ -542,6 +551,7 @@ async function handle(req, res, remote) {
     if (p === '/api/ws/portfolio-build') return send(res, 200, { ok: true, ...(await buildPortfolio(rowOf(b.num), b.payload || {})) });
     if (p === '/api/ws/sources') { saveSources(rowOf(b.num), b); return send(res, 200, { ok: true }); }
     if (p === '/api/ws/add-folder') return send(res, 200, { ok: true, ...addFolder(rowOf(b.num), b.path) });
+    if (p === '/api/theme') { saveTheme(remote, String(b.theme || '')); return send(res, 200, { ok: true }); }
     if (p === '/api/pick-folder') { if (remote) throw new Error('This only works on the PC.'); const picked = await pickFolderDialog(String(b.start || '')); return send(res, 200, { ok: true, path: picked || '' }); }
     if (p === '/api/ws/template-save') return send(res, 200, { ok: true, ...saveTemplate(rowOf(b.num), String(b.kind), b.name) });
     if (p === '/api/ws/template-apply') return send(res, 200, await applyTemplate(rowOf(b.num), String(b.kind), b.id));

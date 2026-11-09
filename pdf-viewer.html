@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>__TITLE__</title>
 <style>
-:root{color-scheme:dark;--bar:56px}
+:root{--bar:56px}
 *{box-sizing:border-box}
-html,body{margin:0;background:#0f1318;color:#e6ebf2;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-#bar{position:fixed;left:0;right:0;top:0;z-index:5;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:rgba(18,24,33,.95);backdrop-filter:blur(8px);border-bottom:1px solid #253041}
+html,body{margin:0;background:var(--bg,#0f1318);color:var(--text,#e6ebf2);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#bar{position:fixed;left:0;right:0;top:0;z-index:5;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 10px 0;display:flex;align-items:center;gap:8px;background:var(--panel,#121821);border-bottom:1px solid var(--line,#253041)}
 #bar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
-#pg{color:#9aa6b8;font-size:13px;white-space:nowrap}
-button,a.b{font:inherit;font-weight:600;color:#e6ebf2;background:#222b38;border:1px solid #3a4658;border-radius:10px;height:38px;min-width:38px;padding:0 11px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+#pg{color:var(--mut,#9aa6b8);font-size:13px;white-space:nowrap}
+button,a.b{font:inherit;font-weight:600;color:var(--text,#e6ebf2);background:var(--panel2,#222b38);border:1px solid var(--line2,#3a4658);border-radius:10px;height:38px;min-width:38px;padding:0 11px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}
 button:disabled{opacity:.4}
-a.b.pri{background:#4f8cff;border-color:#4f8cff;color:#04101d}
+a.b.pri{background:var(--accent,#4f8cff);border-color:var(--accent,#4f8cff);color:var(--on-accent,#04101d)}
 #pages{padding:calc(var(--bar) + env(safe-area-inset-top) + 12px) 8px 48px;display:flex;flex-direction:column;align-items:center;gap:12px;width:max-content;min-width:100%;transform-origin:0 0}
 .page{position:relative;background:#f1f3f7;box-shadow:0 4px 18px rgba(0,0,0,.55);border-radius:2px;overflow:hidden}
 .page .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a93a6;font-size:13px}
 .page canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
 .page a{position:absolute;display:block;z-index:2}
-#msg{padding:calc(var(--bar) + 60px) 24px 0;text-align:center;color:#9aa6b8}
-#msg a{color:#7fb0ff}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222b38;border:1px solid #3a4658;border-radius:12px;padding:10px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90vw;text-align:center}
+#msg{padding:calc(var(--bar) + 60px) 24px 0;text-align:center;color:var(--mut,#9aa6b8)}
+#msg a{color:var(--accent,#7fb0ff)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2,#222b38);border:1px solid var(--line2,#3a4658);border-radius:12px;padding:10px 14px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 </style></head><body>
 <div id="bar"><button id="back" aria-label="Back">&#8592;</button><div class="t">__TITLE__</div><span id="pg"></span><button id="zo" aria-label="Zoom out" disabled>&#8722;</button><button id="zi" aria-label="Zoom in">+</button><a class="b pri" id="dl" href="#">Save</a></div>
@@ -32,6 +32,8 @@ a.b.pri{background:#4f8cff;border-color:#4f8cff;color:#04101d}
 const cfg = JSON.parse(document.getElementById('cfg').textContent);
 const $ = (id) => document.getElementById(id);
 const inFrame = window.parent !== window;
+// follow the colour theme of the dashboard this page is shown inside (same origin)
+try { const cs = getComputedStyle(parent.document.documentElement), st = document.documentElement.style; for (const k of ['--bg', '--panel', '--panel2', '--line', '--line2', '--text', '--mut', '--accent', '--on-accent']) st.setProperty(k, cs.getPropertyValue(k)); st.colorScheme = cs.colorScheme; } catch { /* standalone */ }
 const toast = (t) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2800); };
 $('back').onclick = () => { if (inFrame) parent.postMessage({ type: 'pdf-close' }, location.origin); else if (history.length > 1) history.back(); else location.href = '/'; };
 addEventListener('keydown', (e) => { if (e.key === 'Escape') $('back').click(); });
