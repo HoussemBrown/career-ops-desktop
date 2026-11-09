@@ -7,6 +7,12 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Insets;
+import android.os.Build;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.widget.FrameLayout;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -31,8 +37,20 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final String DEFAULT_URL = "__DEFAULT_URL__";
     WebView web;
+    FrameLayout root;
     SharedPreferences prefs;
     boolean offline = false;
+
+    void applyBars(String hex, boolean darkTheme) {
+        try {
+            int c = Color.parseColor(hex);
+            root.setBackgroundColor(c);
+            getWindow().setStatusBarColor(c); getWindow().setNavigationBarColor(c);
+            View d = getWindow().getDecorView(); int f = d.getSystemUiVisibility();
+            int light = 0x2000 | 0x10; // LIGHT_STATUS_BAR | LIGHT_NAVIGATION_BAR
+            d.setSystemUiVisibility(darkTheme ? (f & ~light) : (f | light));
+        } catch (Exception e) { /* keep the previous colours */ }
+    }
 
     String base() { return prefs.getString("url", DEFAULT_URL); }
 
@@ -40,11 +58,29 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
-        getWindow().setStatusBarColor(Color.parseColor("#171d25"));
-        getWindow().setNavigationBarColor(Color.parseColor("#171d25"));
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0f1318"));
-        setContentView(web);
+        root = new FrameLayout(this);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets in) {
+                int l, t, r, b;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Insets bars = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); Insets ime = in.getInsets(WindowInsets.Type.ime());
+                    l = bars.left; t = bars.top; r = bars.right; b = Math.max(bars.bottom, ime.bottom);
+                    v.setPadding(l, t, r, b); return WindowInsets.CONSUMED;
+                }
+                l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); b = in.getSystemWindowInsetBottom();
+                v.setPadding(l, t, r, b); return in.consumeSystemWindowInsets();
+            }
+        });
+        setContentView(root);
+        applyBars("#171d25", true);
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void setTheme(final String panel, final boolean dark) { runOnUiThread(new Runnable() { public void run() { applyBars(panel, dark); } }); }
+        }, "JobSearchApp");
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -82,7 +118,7 @@ public class MainActivity extends Activity {
         try {
             String name = URLUtil.guessFileName(url, cd, mime);
             String p = Uri.parse(url).getQueryParameter("p");
-            if (p != null && p.contains("/")) name = p.substring(p.lastIndexOf('/') + 1);
+            if ((cd == null || !cd.contains("filename")) && p != null && p.contains("/")) name = p.substring(p.lastIndexOf('/') + 1);
             DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
             String cookies = CookieManager.getInstance().getCookie(url);
             if (cookies != null) req.addRequestHeader("Cookie", cookies);

@@ -271,5 +271,5 @@ export function renderHtml(hrefFor, token = '', opts = {}) {
   const tpl = fs.readFileSync(path.join(here, 'template.html'), 'utf8')
     .replace(/\/\*__INCLUDE:([\w.-]+)__\*\//g, (_, f) => fs.readFileSync(path.join(here, f), 'utf8'));
   const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028|\u2029/g, '');
-  return { html: tpl.replace('/*__DATA__*/null', safe(data)).replace('/*__TOKEN__*/""', JSON.stringify(token)), data };
+  return { html: tpl.replace('/*__DATA__*/null', safe(data)).replace('/*__TOKEN__*/""', JSON.stringify(token)).replace(/__THEME__/g, /^[a-z]{3,12}$/.test(opts.theme || '') ? opts.theme : 'midnight'), data };
 }
