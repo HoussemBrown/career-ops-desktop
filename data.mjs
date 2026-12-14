@@ -19,6 +19,7 @@ export const CFG = JSON.parse(fs.readFileSync(path.join(here, 'destinations.json
 try {
   const local = JSON.parse(fs.readFileSync(path.join(here, 'destinations.local.json'), 'utf8').replace(/^\uFEFF/, ''));
   for (const c of CFG.countries) if (local.pdf && local.pdf[c.id]) c.pdf = local.pdf[c.id];
+  if (Array.isArray(local.titles)) CFG.titles = local.titles;
   if (local.source) CFG.source = local.source;
 } catch { /* optional file */ }
 export const trackerFile = () => resolveTrackerPath(root);
@@ -72,6 +73,31 @@ export function resolveLocation({ num, notes, rep, jd, listed }, overrides) {
   return { locText: text, locMode: mode, countries, dest: countries[0] || (text ? (region ? 'region' : 'other') : 'unknown') };
 }
 
+// ---------- candidate profile & home location (from config/profile.yml) ----------
+export function loadCandidateProfile() {
+  try { return yaml.load(fs.readFileSync(path.join(root, 'config', 'profile.yml'), 'utf8')) || {}; } catch { return {}; }
+}
+export function getHomeContext() {
+  const p = loadCandidateProfile();
+  const loc = p.location || {};
+  const country = String(loc.country || '').trim();
+  const city = String(loc.city || '').trim();
+  const authorizedIn = Array.isArray(loc.authorized_in) ? loc.authorized_in.map(String).filter(Boolean) : [];
+  const needsSponsorship = !!loc.needs_sponsorship;
+  const localText = [country, city, p.candidate?.location || '', ...authorizedIn].filter(Boolean).join(', ');
+  const localCountryIds = new Set(matchCountries(localText));
+  const localTokens = new Set();
+  for (const id of localCountryIds) {
+    const c = CFG.countries.find((x) => x.id === id);
+    if (c) c.match.forEach((t) => localTokens.add(t.toLowerCase()));
+  }
+  for (const s of [country, city, ...authorizedIn]) {
+    const t = String(s || '').trim().toLowerCase();
+    if (t.length >= 3) localTokens.add(t);
+  }
+  return { country, city, authorizedIn, needsSponsorship, localCountryIds, localTokens: [...localTokens].sort((a, b) => b.length - a.length) };
+}
+
 // ---------- relocation / immigration classifier ----------
 const RE = {
   blocked: /(legally eligible|authori[sz]ed|right) to work in[^.\n]{0,60}(and|&)[^.\n]{0,20}reside|only (hire|consider)[^.\n]{0,80}(reside|eligible|authori)|must (be|have)[^.\n]{0,60}(citizen|permanent resident|work authori|right to work)|(no|not (able|willing|offer(ing)?)|unable|cannot|can't|do not|does not|will not)[^.\n]{0,30}sponsor/i,
@@ -86,16 +112,25 @@ function snippet(text, re) {
   const out = text.slice(s, e).replace(/\s+/g, ' ').replace(/^[-\u2022*\s]+/, '').trim();
   return out.length > 320 ? out.slice(0, 317) + '...' : out;
 }
-export function relocation(locText, jd) {
+export function relocation(locText, jd, home = getHomeContext()) {
   const loc = (locText || '').toLowerCase(); const txt = jd || ''; let ev;
   if ((ev = snippet(txt, RE.blocked))) return { reloc: 'blocked', relocNote: 'The posting states you must already be eligible/resident, or that it will not sponsor.', relocEvidence: ev };
   if ((ev = snippet(txt, RE.support))) return { reloc: 'support', relocNote: 'The posting mentions visa sponsorship or relocation help.', relocEvidence: ev };
-  const tnRemote = /(remote|work from home)[^.\n]{0,60}tunisia|tunisia[^.\n]{0,40}remote/i;
-  if (/remote[^.]{0,20}tunisia|tunisia[^.]{0,20}remote|anywhere in tunisia/.test(loc) || tnRemote.test(txt)) return { reloc: 'none', relocNote: 'Remote from Tunisia: no move or visa needed (check the contract type).', relocEvidence: locText || snippet(txt, tnRemote) };
-  if (/remote\W+(us|u\.s\.|united states|uk|united kingdom|canada)\b/.test(loc)) return { reloc: 'restricted', relocNote: 'Remote, but tied to a country you are not in; work authorization there is likely required. Confirm.', relocEvidence: locText };
+  const homeLabel = home.country || 'your country';
+  const localRe = home.localTokens.length ? new RegExp('(^|[^a-z])(?:' + home.localTokens.map(esc).join('|') + ')([^a-z]|$)', 'i') : null;
+  const homeCountryRe = home.country ? new RegExp('(remote|work from home)[^.\\n]{0,60}' + esc(home.country) + '|' + esc(home.country) + '[^.\\n]{0,40}remote', 'i') : null;
+  if ((localRe && /\bremote\b/i.test(loc) && localRe.test(loc)) || (homeCountryRe && homeCountryRe.test(txt))) {
+    return { reloc: 'none', relocNote: `Remote from ${homeLabel}: no move or visa needed (check the contract type).`, relocEvidence: locText || (homeCountryRe ? snippet(txt, homeCountryRe) : '') };
+  }
+  const locCountries = matchCountries(loc);
+  if (/\bremote\b/i.test(loc) && locCountries.length && home.localCountryIds.size && !locCountries.some((c) => home.localCountryIds.has(c))) {
+    return { reloc: 'restricted', relocNote: 'Remote, but tied to a country you are not based in; work authorization there is likely required. Confirm.', relocEvidence: locText };
+  }
   if ((ev = snippet(txt, RE.expectMove))) return { reloc: 'expect', relocNote: 'They expect you in-country or willing to relocate, but no visa or relocation help is stated. Ask.', relocEvidence: ev };
-  if (/\bremote\b|emea/.test(loc) && !/hybrid|on-?site/.test(loc)) return { reloc: 'remote', relocNote: 'Remote within a region that includes Tunisia, but the hiring entity and contract type are not stated. Ask whether they hire in Tunisia.', relocEvidence: locText };
-  if (/tunis|ariana|ben arous/.test(loc)) return { reloc: 'none', relocNote: 'Based in Tunisia: no move needed.', relocEvidence: locText };
+  if (localRe && localRe.test(loc)) return { reloc: 'none', relocNote: `Based in ${homeLabel}: no move needed.`, relocEvidence: locText };
+  if (/\bremote\b|emea|worldwide|global|anywhere|apac/i.test(loc) && !/hybrid|on-?site/i.test(loc)) {
+    return { reloc: 'remote', relocNote: home.country ? `Remote within a region; confirm whether they hire in ${home.country} and the contract type.` : 'Remote within a region; confirm hiring countries and contract type.', relocEvidence: locText };
+  }
   if (!txt) return { reloc: 'unknown', relocNote: 'No posting text stored, so visa and relocation terms are unknown. Ask the recruiter.', relocEvidence: '' };
   return { reloc: 'unknown', relocNote: 'On-site/hybrid abroad and the posting says nothing about visas or relocation. This is unknown, not a no: ask the recruiter early.', relocEvidence: locText };
 }
@@ -132,28 +167,39 @@ function readReport(file) {
   return out;
 }
 
-// ---------- search profile ----------
-const DEFAULT_PROFILE = {
-  titles: ['Creative Technologist', 'Technical Artist', 'Pipeline Technical Director', 'Pipeline TD', 'Creative Automation', 'AI Workflow', 'Generative AI', 'AI Artist', 'Tools Engineer', '3D Pipeline', 'Blender', 'Senior 3D Artist', 'Lookdev', 'CGI Artist'],
-  countries: ['uae', 'fr', 'sa', 'ie', 'qa', 'ca'],
-  includeRemote: true, sinceDays: 30, sources: { portals: true, atsFull: true }, model: '',
-};
+// ---------- search profile (defaults come from config/profile.yml and portals.yml) ----------
+function defaultSearchProfile() {
+  const p = loadCandidateProfile();
+  let titles = Array.isArray(p.target_roles?.primary) ? p.target_roles.primary.map(String).filter(Boolean) : [];
+  if (!titles.length) {
+    try {
+      const py = yaml.load(fs.readFileSync(path.join(root, 'portals.yml'), 'utf8')) || {};
+      if (Array.isArray(py.title_filter?.positive)) titles = py.title_filter.positive.map(String).filter(Boolean).slice(0, 20);
+    } catch { /* optional */ }
+  }
+  return { titles, countries: [], includeRemote: true, sinceDays: 30, sources: { portals: true, atsFull: true }, model: '' };
+}
 export const searchProfileFile = () => dataPath('dashboard-search.json');
-export const getSearchProfile = () => ({ ...DEFAULT_PROFILE, ...readJson(searchProfileFile(), {}) });
+export const getSearchProfile = () => ({ ...defaultSearchProfile(), ...readJson(searchProfileFile(), {}) });
 
 // ---------- tracker + inbox ----------
 const normUrl = (u) => String(u || '').toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '');
+const GENERIC_WORDS = new Set(['senior', 'lead', 'staff', 'principal', 'manager', 'head', 'junior', 'engineer', 'developer', 'artist', 'designer', 'specialist', 'analyst', 'director']);
 function quickMatch(job, profile) {
   const t = job.title.toLowerCase(); let s = 1;
   const exact = profile.titles.some((p) => t.includes(p.toLowerCase()));
-  if (exact) s += 2.5; else if (CFG.titles.some((x) => x.match.some((k) => t.includes(k)))) s += 1.5;
-  else if (/(technical|creative|3d|blender|pipeline|artist|visuali|cgi|motion|generative|\bai\b)/.test(t)) s += 0.5;
+  if (exact) s += 2.5;
+  else if ((CFG.titles || []).some((x) => x.match.some((k) => t.includes(k)))) s += 1.5;
+  else {
+    const words = [...new Set(profile.titles.flatMap((p) => p.toLowerCase().split(/[^a-z0-9]+/)).filter((w) => w.length >= 4 && !GENERIC_WORDS.has(w)))];
+    if (words.some((w) => t.includes(w))) s += 0.5;
+  }
   if (job.countries.some((c) => profile.countries.includes(c))) s += 1; else if (job.dest === 'region') s += 0.5;
   if (/(intern\b|junior|trainee|sales|account manager|accountant|nurse|recruiter|driver)/.test(t)) s -= 1.5;
   if (/(director|head of|vp\b|principal|staff)/.test(t)) s -= 0.3;
   return Math.max(1, Math.min(5, Math.round(s * 10) / 10));
 }
-function parseInbox(trackerUrls, overrides, profile) {
+function parseInbox(trackerUrls, overrides, profile, home) {
   const file = dataPath('pipeline.md'); if (!fs.existsSync(file)) return [];
   const out = [];
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
@@ -173,7 +219,7 @@ function parseInbox(trackerUrls, overrides, profile) {
     }
     const loc = resolveLocation({ listed: job.listed }, overrides);
     Object.assign(job, loc);
-    Object.assign(job, relocation(loc.locText, ''));
+    Object.assign(job, relocation(loc.locText, '', home));
     job.quick = quickMatch(job, profile);
     out.push(job);
   }
@@ -209,6 +255,7 @@ export function collect(hrefFor) {
   const { byAlias, list } = loadStates();
   const overrides = readJson(dataPath('dashboard-locations.json'), {});
   const profile = getSearchProfile();
+  const home = getHomeContext();
   const history = loadHistory();
   const flags = readJson(dataPath('dashboard-flags.json'), {});
   const trackerPath = trackerFile(); const rows = []; let trackerFound = false;
@@ -224,7 +271,7 @@ export function collect(hrefFor) {
       const reportRel = link(r.report); const pdfRel = link(r.pdf) || (r.pdf && /\.pdf$/i.test(r.pdf) ? r.pdf : null);
       const rep = reportRel ? readReport(abs(reportRel)) : null; const jd = readJd(r.num);
       const loc = resolveLocation({ num: r.num, notes: r.notes, rep, jd, listed: r.location }, overrides);
-      const rl = relocation(loc.locText, jd);
+      const rl = relocation(loc.locText, jd, home);
       const hay = (r.role + ' ' + (rep?.archetype || '')).toLowerCase();
       const score = parseFloat(String(r.score).replace(/\/5.*$/, ''));
       rows.push({
@@ -232,7 +279,7 @@ export function collect(hrefFor) {
         score: Number.isFinite(score) ? score : null,
         status: st ? st.label : (r.status || 'Unknown'), group: st ? st.group : 'unknown', terminal: st ? st.terminal : false,
         url: r.url || rep?.url || '', notes: r.notes || '', ...loc, ...rl,
-        titles: CFG.titles.filter((x) => x.match.some((k) => hay.includes(k))).map((x) => x.id),
+        titles: (CFG.titles || []).filter((x) => x.match.some((k) => hay.includes(k))).map((x) => x.id),
         reportHref: reportRel && fs.existsSync(abs(reportRel)) ? hrefFor(path.relative(root, abs(reportRel))) : null,
         pdfHref: pdfRel && fs.existsSync(abs(pdfRel)) ? hrefFor(path.relative(root, abs(pdfRel))) : null,
         decision: rep?.decision || '', legitimacy: rep?.legitimacy || '', archetype: rep?.archetype || '',
@@ -241,11 +288,12 @@ export function collect(hrefFor) {
       });
     }
   }
-  const inbox = parseInbox(new Set(rows.map((r) => normUrl(r.url)).filter(Boolean)), overrides, profile);
+  const inbox = parseInbox(new Set(rows.map((r) => normUrl(r.url)).filter(Boolean)), overrides, profile, home);
   const lib = readJson(dataPath('portfolio-projects.json'), null);
   return {
     sig: signature(), generatedAt: new Date().toISOString(), trackerFound, trackerPath: path.relative(root, trackerPath) || trackerPath,
-    states: list, countries: CFG.countries.map(({ id, label, pdf }) => ({ id, label, pdf: pdf || null })), titleDefs: CFG.titles, cfgSource: CFG.source,
+    homeCountry: home.country || '',
+    states: list, countries: CFG.countries.map(({ id, label, pdf }) => ({ id, label, pdf: pdf || null })), titleDefs: CFG.titles || [], cfgSource: CFG.source,
     profile, rows, inbox,
     portfolio: lib ? { projects: (lib.projects || []).length, links: Object.entries(lib.profileLinks || {}).filter(([, v]) => v).map(([k]) => k), images: (lib.projects || []).reduce((n, p) => n + (p.images || []).length, 0) } : null,
   };

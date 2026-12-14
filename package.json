@@ -1,1 +1,27 @@
-{"name":"job-search-dashboard","version":"1.0.0","private":true,"type":"module","main":"main.mjs","description":"Desktop app for my career-ops job search","devDependencies":{"electron":"^45.2.3"},"dependencies":{"pdfjs-dist":"^4.10.38"}}
+{
+  "name": "career-ops-desktop",
+  "version": "1.0.0",
+  "description": "Local desktop (Electron) and mobile-friendly companion dashboard for career-ops",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "server": "node server.mjs --open",
+    "build:static": "node build.mjs --open"
+  },
+  "keywords": [
+    "career-ops",
+    "job-search",
+    "electron",
+    "dashboard",
+    "ai-agents",
+    "opencode"
+  ],
+  "dependencies": {
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "electron": "^45.2.3"
+  }
+}

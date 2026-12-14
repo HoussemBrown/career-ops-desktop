@@ -69,11 +69,6 @@ export async function gate(req, res, u, readBody) {
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Cache-Control', 'no-store');
   const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(o)); return true; };
   if (req.method === 'GET' && u.pathname === '/manifest.webmanifest') { res.writeHead(200, { 'Content-Type': 'application/manifest+json' }); res.end(JSON.stringify(MANIFEST)); return true; }
-  if (req.method === 'GET' && u.pathname === '/JobSearch.apk') { // the Android app holds no data, only the address
-    const f = path.join(here, 'android', 'dist', 'JobSearch.apk'); if (!fs.existsSync(f)) { res.writeHead(404); res.end('Not built yet'); return true; }
-    res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="JobSearch.apk"', 'Content-Length': fs.statSync(f).size });
-    fs.createReadStream(f).pipe(res); return true;
-  }
   if (req.method === 'GET' && ASSETS[u.pathname]) { const f = path.join(here, ASSETS[u.pathname]); if (!fs.existsSync(f)) { res.writeHead(404); res.end(); return true; } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' }); fs.createReadStream(f).pipe(res); return true; }
   if (req.method === 'POST' && u.pathname === '/login') {
     const ip = req.socket.remoteAddress || '?';
@@ -88,6 +83,11 @@ export async function gate(req, res, u, readBody) {
   if (!isSignedIn(req)) {
     if (req.method === 'GET' && u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(LOGIN); return true; }
     return json(401, { ok: false, error: 'Please sign in' });
+  }
+  if (req.method === 'GET' && u.pathname === '/JobSearch.apk') { // signed-in only: APK embeds the PC's Tailscale URL
+    const f = path.join(here, 'android', 'dist', 'JobSearch.apk'); if (!fs.existsSync(f)) { res.writeHead(404); res.end('Not built yet'); return true; }
+    res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="JobSearch.apk"', 'Content-Length': fs.statSync(f).size });
+    fs.createReadStream(f).pipe(res); return true;
   }
   // signed in, but some things only make sense on the PC itself
   if (u.pathname === '/api/open' || u.pathname === '/api/pick-folder' || u.pathname.startsWith('/api/phone')) return json(403, { ok: false, error: 'This only works on the PC.' });

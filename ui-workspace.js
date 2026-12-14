@@ -26,14 +26,14 @@ const frame = (rel, at) => !rel ? null : DATA.remote
 const wsRunning = (kind) => isRunning('regen', kind+ws.num) || (kind==='all' && isRunning('prepare','row'+ws.num));
 function area(label, obj, key, rows){ const t = h('textarea',{rows:rows||3,oninput:e=>{obj[key]=e.target.value;dirty();}}); t.value = obj[key]||''; return h('div',{style:'margin:6px 0'}, h('div',{class:'small muted'},label), t); }
 function regenBox(kind, label){
-  const busy = wsRunning(kind); const t = h('textarea',{rows:3,placeholder:'Tell the AI what to change, e.g. "make it shorter, lead with the AI agent work, drop the film project". Leave empty for a fresh attempt.',oninput:e=>{ws.comments[kind]=e.target.value;}}); t.value=ws.comments[kind]||'';
+  const busy = wsRunning(kind); const t = h('textarea',{rows:3,placeholder:'Tell the AI what to change, e.g. "make it shorter, lead with the automation work, drop the older project". Leave empty for a fresh attempt.',oninput:e=>{ws.comments[kind]=e.target.value;}}); t.value=ws.comments[kind]||'';
   return h('div',{class:'box'}, h('div',{class:'small muted'},'Regenerate with the AI (uses your extra sources too)'), t,
     h('div',{class:'row'}, h('button',{class:'pri',disabled:busy,onclick:async()=>{ const j=await api('/api/task/regen',{num:ws.num,kind,comments:ws.comments[kind]}); if(j.ok){ toast('The AI is rewriting the '+label+'. Watch Activity for progress.'); await pollTasks(); paintWs(); } }}, busy?'Rewriting...':'Regenerate '+label), busy?h('a',{onclick:openActivity},'See progress'):null));
 }
 // Save this document's choices as a reusable template, or start this application from a saved one.
 function templateBox(kind, label){
   const d=ws.data, mine=(d.templates||[]).filter(t=>t.kind===kind), has=d.hasData&&d.hasData[kind]; ws.tplName=ws.tplName||{};
-  const name=h('input',{placeholder:'Template name, e.g. "AI creative technologist - short"',value:ws.tplName[kind]||'',oninput:e=>{ws.tplName[kind]=e.target.value;}});
+  const name=h('input',{placeholder:'Template name, e.g. "Senior role - concise"',value:ws.tplName[kind]||'',oninput:e=>{ws.tplName[kind]=e.target.value;}});
   const use=async(t)=>{
     const how={cv:'The AI will rewrite this application\'s CV starting from the template.',letter:'This replaces the current letter draft (the old one is kept in earlier versions). Update anything that names the company.',portfolio:'The portfolio is rebuilt right away from the template\'s projects, images and wording.'}[kind];
     if(!confirm(`Use "${t.name}" for ${d.company}?\n\n${how}`)) return;
@@ -95,7 +95,7 @@ function tabPortfolio(){
     return h('div',{class:'pj'+(it.on?'':' off')}, h('div',{class:'pt'}, h('input',{type:'checkbox',checked:it.on,onchange:e=>{it.on=e.target.checked; if(it.on&&!it.images.length) it.images=l.images.slice(0,12).map(i=>i.rel); dirty();paintWs();}}), h('b',{style:'flex:1'},l.title), l.internal?h('span',{class:'pill mut'},'internal'):null, h('button',{class:'sm',onclick:()=>move(i,-1)},'\u2191'), h('button',{class:'sm',onclick:()=>move(i,1)},'\u2193')),
       it.on?[h('div',{class:'small muted',style:'margin:4px 0'},l.summary), why,
         (()=>{ const own=l.images.map(i=>({rel:i.rel,href:i.href,name:(l.captions&&l.captions[i.rel])||i.rel.split('/').pop()})); const extra=ws.showShared?imgs.filter(a=>!own.some(o=>o.rel===a.rel)).map(a=>({rel:a.rel,href:a.href,name:a.name})):[]; const pool=[...own,...extra]; return pool.length||imgs.length?[h('div',{class:'small muted'},own.length?`This project's images: click to include or remove (${it.images.length} selected, up to 12 are used).`:'This project has no images of its own yet.', imgs.length?h('button',{class:'sm',style:'margin-left:8px',onclick:()=>{ws.showShared=!ws.showShared;paintWs();}},ws.showShared?'Hide images from my added folders':`Show ${imgs.length} images from my added folders`):null), h('div',{class:'thumbs'}, pool.map(a=>h('img',{src:a.href,title:a.name,class:it.images.includes(a.rel)?'on':'',onclick:()=>{const k=it.images.indexOf(a.rel);k>=0?it.images.splice(k,1):it.images.push(a.rel);dirty();paintWs();}})))]:null; })()]:null); });
-  const links = h('textarea',{rows:3,placeholder:'One per line:  label | https://...  (Behance, ArtStation, YouTube...)',oninput:e=>{pf.links=e.target.value;dirty();}}); links.value=pf.links;
+  const links = h('textarea',{rows:3,placeholder:'One per line:  label | https://...  (GitHub, Behance, YouTube, website...)',oninput:e=>{pf.links=e.target.value;dirty();}}); links.value=pf.links;
   const payload = () => ({headline:pf.headline, projects:pf.items.filter(i=>i.on).map(i=>({id:i.id,whyRelevant:i.why,images:i.images})), links:pf.links.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const [a,b]=s.split('|').map(x=>x.trim()); return b?{label:a,url:b}:{label:a,url:a};})});
   return [h('div',{class:'left'}, h('h4',{},'Portfolio'), f?h('div',{class:'small muted'},'Created '+stamp(d.portfolioAt)):null,
       ws.error?h('div',{class:'errbox'},ws.error):null,
@@ -107,7 +107,7 @@ function tabPortfolio(){
     h('div',{class:'right'}, frame(f,d.portfolioAt) || h('div',{class:'nopreview'},'No portfolio to preview yet.'))];
 }
 function tabSources(){
-  const d=ws.data, s=d.sources; const urls=h('textarea',{rows:5,placeholder:'One link per line: your Behance project, a YouTube film, a case study...'}); urls.value=(s.urls||[]).join('\n'); const notes=h('textarea',{rows:4,placeholder:'Anything the AI should know or emphasise for this application'}); notes.value=s.notes||''; const folder=h('input',{placeholder:'Folder path, e.g. D:\\Portfolio\\Renders'});
+  const d=ws.data, s=d.sources; const urls=h('textarea',{rows:5,placeholder:'One link per line: a GitHub repo, case study, demo video, portfolio project...'}); urls.value=(s.urls||[]).join('\n'); const notes=h('textarea',{rows:4,placeholder:'Anything the AI should know or emphasise for this application'}); notes.value=s.notes||''; const folder=h('input',{placeholder:'Folder path, e.g. D:\\Portfolio\\CaseStudy'});
   const res = h('div',{class:'small muted'});
   return [h('div',{class:'left'}, h('h4',{},'Extra sources for this application'), h('div',{class:'small muted'},'Everything here is used by the AI for the CV, letter and portfolio of this job. It is treated as your own material. Web pages it reads are untrusted data.'),
       h('h4',{},'Links'), urls, h('h4',{},'Notes / instructions'), notes,

@@ -47,10 +47,11 @@ async function api(path, body){
 /* ---------- words and constants ---------- */
 const GROUP = {evaluated:{label:'Saved',color:'#4da3ff'},applied:{label:'Applied',color:'#a78bfa'},responded:{label:'They replied',color:'#38bdf8'},assessment:{label:'Test / screening',color:'#f5b84b'},interview:{label:'Interview',color:'#fb923c'},offer:{label:'Offer',color:'#3ecf8e'},hired:{label:'Hired',color:'#22c55e'},rejected:{label:'Rejected',color:'#ef6a6a'},discarded:{label:'Dropped',color:'#64748b'},skip:{label:'Skipped',color:'#475569'},unknown:{label:'Unknown',color:'#475569'}};
 const PIPE = ['applied','responded','assessment','interview','offer'];
+const HOME_COUNTRY = (DATA && DATA.homeCountry) || 'your country';
 const RELOC = {
-  none:{label:'No move needed',cls:'good',help:'Remote from, or based in, Tunisia'},
+  none:{label:'No move needed',cls:'good',help:'Remote from, or based in, '+HOME_COUNTRY},
   support:{label:'Visa or relocation offered',cls:'good',help:'The posting says they help with a visa or relocation'},
-  remote:{label:'Remote: ask if they hire in Tunisia',cls:'acc',help:'Remote in a region that includes Tunisia; confirm they can hire you there'},
+  remote:{label:'Remote: ask if they hire in '+HOME_COUNTRY,cls:'acc',help:'Remote within a region; confirm they can hire you in '+HOME_COUNTRY},
   expect:{label:'Move required, no help stated',cls:'warn',help:'They expect you in the country; nothing about visa or relocation help'},
   unknown:{label:'Visa not mentioned: ask them',cls:'mut',help:'The posting is silent on visas. That is not a no: ask the recruiter.'},
   restricted:{label:'Remote but tied to another country',cls:'bad',help:'Remote, but only for people in a country you are not in'},

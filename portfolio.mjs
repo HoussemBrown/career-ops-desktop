@@ -23,11 +23,11 @@ const lib = readJson(path.join(root, 'data', 'portfolio-projects.json'), null) |
 const profile = (() => { try { return yaml.load(fs.readFileSync(path.join(root, 'config', 'profile.yml'), 'utf8')) || {}; } catch { return {}; } })();
 const cand = profile.candidate || {};
 
-// Link routing (the candidate's rule): 3D and graphic design work -> Behance + ArtStation; AI-related work -> YouTube + LinkedIn.
+// Optional link routing by project `platform` tag. Can be customized in data/portfolio-projects.json via `platformRoutes` / `platformLabels`.
 const PROFILE = lib.profileLinks || {};
-const ROUTE = { '3d': ['behance', 'artstation'], ai: ['youtube', 'linkedin'] };
-const NAMES = { behance: 'Behance', artstation: 'ArtStation', youtube: 'YouTube', linkedin: 'LinkedIn' };
-const GROUP_LABEL = { '3d': '3D and graphic design', ai: 'AI work' };
+const ROUTE = { design: ['behance', 'artstation', 'dribbble'], '3d': ['behance', 'artstation'], ai: ['youtube', 'linkedin', 'github'], code: ['github', 'website'], ...(lib.platformRoutes || {}) };
+const NAMES = { behance: 'Behance', artstation: 'ArtStation', dribbble: 'Dribbble', youtube: 'YouTube', linkedin: 'LinkedIn', github: 'GitHub', website: 'Website', ...(lib.platformNames || {}) };
+const GROUP_LABEL = { design: 'Design work', '3d': '3D and design', ai: 'AI work', code: 'Engineering', ...(lib.platformLabels || {}) };
 const routeLinks = (platform) => (ROUTE[platform] || []).filter((k) => PROFILE[k]).map((k) => ({ label: NAMES[k], url: PROFILE[k] }));
 const picks = Array.isArray(payload.projects) ? payload.projects : [];
 if (picks.length < 1 || picks.length > 5) die('choose between 1 and 5 projects');
@@ -178,11 +178,11 @@ figcaption{font-size:7.8pt;color:var(--mut);margin-top:1.3mm;line-height:1.3}
 
 const projectPage = ({ proj, why, items }, idx) => `<section class="page"><div class="rail"></div><div class="inner">
 <div class="top"><span><b>Portfolio</b> &nbsp;/&nbsp; ${esc(fullName)}</span><span>Prepared for ${esc(payload.company)}</span></div>
-<div class="head"><div class="num">${pg(idx + 1)}</div><div><h2>${esc(proj.title)}</h2><div class="sub"><span>${esc(proj.role)}</span>${proj.internal ? '<span class="pill">Internal project</span>' : ''}</div></div></div>
+<div class="head"><div class="num">${pg(idx + 1)}</div><div><h2>${esc(proj.title)}</h2><div class="sub"><span>${esc(proj.role)}</span>${proj.internal ? `<span class="pill">${esc(proj.internalLabel || 'Internal project')}</span>` : ''}</div></div></div>
 <div class="summary">${esc(proj.summary)}</div>
 <div class="why"><b>Why this matters for ${esc(payload.company)}.</b> ${esc(why)}</div>
 <div class="tags">${(proj.tags || []).map((t) => `<span>${esc(t)}</span>`).join('')}</div>
-<div class="gal">${items.length ? gallery(items) : `<div class="noimg">${esc(proj.internal ? 'Internal company work. Described here; visuals are omitted for confidentiality.' : proj.summary)}</div>`}</div>
+<div class="gal">${items.length ? gallery(items) : `<div class="noimg">${esc(proj.internal ? (proj.internalNote || 'Internal company work. Described here; visuals are omitted for confidentiality.') : proj.summary)}</div>`}</div>
 ${(proj.links || []).length ? `<div class="links">${proj.links.map((l) => `<a href="${esc(l.url)}">${esc(l.label.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`).join('')}</div>` : ''}
 </div><div class="foot"><span>${esc(contact.join('  \u00B7  '))}</span><span>${pg(idx + 2)} / ${pg(pageCount)}</span></div></section>`;
 
@@ -199,8 +199,8 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${css}</st
 <div class="meta">${contact.map((c, i) => (i === 0 ? `<b>${esc(c)}</b>` : esc(c))).join('<br>')}${coverLinks.length ? '<br>' + coverLinks.map(esc).join('<br>') : ''}</div></div>
 <div class="collage">${cover.map((c, i) => `<div class="card" style="${spots[i]}"><img src="${c.src}"></div>`).join('')}</div></section>
 ${chosen.map((c, i) => projectPage(c, i)).join('\n')}
-${endLinks.length ? `<section class="page end"><div class="glow"></div><div class="inner"><h2>More work,<br><em>in motion and in 3D.</em></h2>
-<p class="lead">The full galleries, films and case studies behind these pages.</p>
+${endLinks.length ? `<section class="page end"><div class="glow"></div><div class="inner"><h2>More work,<br><em>links and case studies.</em></h2>
+<p class="lead">The full galleries, repositories and case studies behind these pages.</p>
 <div class="btns">${endLinks.map((l) => `<a class="btn" href="${esc(l.url)}"><b>${esc(l.label)}</b><span>${esc(l.note || l.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</span></a>`).join('')}</div>
 <div class="meta">${contact.map(esc).join('<br>')}</div></div></section>` : ''}
 </body></html>`;
